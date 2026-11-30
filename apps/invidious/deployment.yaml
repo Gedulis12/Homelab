@@ -27,7 +27,7 @@ spec:
                       - pi
       containers:
         - name: invidious
-          image: quay.io/invidious/invidious:2026.11.24-0ae8170
+          image: quay.io/invidious/invidious:2026.11.29-577e6e6
           ports:
             - name: http
               containerPort: 3000
