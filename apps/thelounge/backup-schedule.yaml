@@ -17,6 +17,10 @@ spec:
         name: backup-secret
         key: b2-account-key
   backup:
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
     schedule: '@weekly-random'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
