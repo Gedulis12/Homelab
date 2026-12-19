@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: media
 
 resources:
+  - ../backup/sqlite
   - jellyfin
   - qbittorrent
   - radarr

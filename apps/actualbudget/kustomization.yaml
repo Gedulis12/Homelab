@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: actualbudget
 
 resources:
+  - ../backup/sqlite
   - deployment.yaml
   - service.yaml
   - httproute.yaml
