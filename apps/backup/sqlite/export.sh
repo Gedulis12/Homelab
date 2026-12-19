@@ -18,8 +18,11 @@ export_db() {
     sqlite3 -readonly -bail "$1" '.timeout 30000' '.backup snapshot.sqlite' >/dev/null
     # Only the scratch copy changes journal mode. Archive it as a standalone file.
     sqlite3 -bail snapshot.sqlite 'PRAGMA journal_mode=DELETE;' >/dev/null
-    [ "$(sqlite3 -readonly -bail snapshot.sqlite 'PRAGMA quick_check;')" = ok ] ||
-        fail "SQLite quick_check failed: $1"
+    has_tables=$(sqlite3 -readonly -bail snapshot.sqlite \
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*');")
+    [ "$has_tables" = 1 ] || fail "No application tables: $1"
+    check=$(sqlite3 -readonly -bail snapshot.sqlite 'PRAGMA integrity_check;')
+    [ "$check" = ok ] || fail "SQLite integrity_check failed: $1"
     sqlite3 -readonly -bail snapshot.sqlite '.dump' > "$2.sql"
     [ "$(tail -n 1 "$2.sql")" = 'COMMIT;' ] || fail "Incomplete SQLite dump: $1"
     mv snapshot.sqlite "$2.sqlite"

@@ -163,6 +163,32 @@ class Backups(unittest.TestCase):
                 self.assertEqual(result.stdout, b'')
                 self.assertTrue(result.stderr)
 
+    def test_inconsistent_unique_index_fails_without_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            data.mkdir()
+            with closing(sqlite3.connect(data / 'db.sqlite3')) as db:
+                # Build an index that violates the standard NOCASE collation on reopen.
+                db.create_collation('NOCASE', lambda a, b: (a > b) - (a < b))
+                db.executescript("CREATE TABLE t(n TEXT UNIQUE COLLATE NOCASE); INSERT INTO t VALUES ('A'), ('a');")
+            result = self.export('linkding', data)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b'')
+
+    def test_database_with_no_application_tables_fails_without_output(self):
+        for name in ('linkding', 'actualbudget'):
+            with self.subTest(helper=name), tempfile.TemporaryDirectory() as tmp:
+                data = Path(tmp) / 'data'
+                source = data / DATABASES[name]
+                source.parent.mkdir(parents=True)
+                (data / 'user-files').mkdir()
+                with closing(sqlite3.connect(source)) as db:
+                    # Leave a nonempty file with only SQLite's internal sequence table.
+                    db.executescript('CREATE TABLE t(n INTEGER PRIMARY KEY AUTOINCREMENT); DROP TABLE t;')
+                result = self.export(name, data)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, b'')
+
     def test_actualbudget_archive_is_complete_or_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / 'data'
