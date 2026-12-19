@@ -1,0 +1,90 @@
+---
+# Overlays supply the writer, owner, schedule, PVC, database and Restic target.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sqlite-backup
+spec:
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 86400
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels: {}
+          initContainers:
+            - name: export
+              image: alpine/sqlite:3.54.1
+              command:
+                - sh
+                - -ec
+                - |
+                  umask 077
+                  sh /scripts/export.sh "$1" > /stage/dump.sql
+                  test -s /stage/dump.sql
+                - export
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: stage
+                  mountPath: /stage
+          containers:
+            - name: upload
+              image: ghcr.io/k8up-io/k8up:v2.16.1
+              command: [/usr/local/bin/restic]
+              args: [backup, --retry-lock=5m, --no-cache]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-secret
+                      key: restic-password
+                - name: B2_ACCOUNT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-secret
+                      key: b2-account-id
+                - name: B2_ACCOUNT_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-secret
+                      key: b2-account-key
+              volumeMounts:
+                - name: stage
+                  subPath: dump.sql
+                  readOnly: true
+          volumes:
+            - name: config
+              persistentVolumeClaim: {}
+            - name: scripts
+              configMap:
+                name: k8up-sqlite-export
+            - name: stage
+              emptyDir: {}

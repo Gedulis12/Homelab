@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namePrefix: sonarr-
+resources:
+  - ../../sqlite-backup
+patches:
+  - target: {kind: CronJob}
+    patch: |-
+      - op: add
+        path: /spec/schedule
+        value: "50 22 * * 4"
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/affinity/podAffinity/requiredDuringSchedulingIgnoredDuringExecution/0/labelSelector/matchLabels/app
+        value: sonarr
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/volumes/0/persistentVolumeClaim/claimName
+        value: sonarr-config
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/initContainers/0/args
+        value: [/config/sonarr.db]
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/volumeMounts/0/mountPath
+        value: &dump /media-sonarr-sqlite-dump
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/args/-
+        value: *dump
