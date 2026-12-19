@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: observability
 
 resources:
+  - ../../backup/sqlite
   - pvc.yaml
   - httproute.yaml
   - sealed-secrets.yaml

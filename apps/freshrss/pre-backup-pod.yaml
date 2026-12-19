@@ -4,9 +4,15 @@ kind: PreBackupPod
 metadata:
   name: freshrss-db-dump
 spec:
-  backupCommand: sh -c 'sqlite3 /data/www/freshrss/data/users/gedas/db.sqlite ".timeout 30000" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null; cp /data/www/freshrss/data/users/gedas/db.sqlite /tmp/backup.sqlite && sqlite3 /tmp/backup.sqlite ".dump"'
+  backupCommand: sh /scripts/export.sh /data/www/freshrss/data/users/gedas/db.sqlite
   pod:
     spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: freshrss}
+              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsUser: 0
       containers:
@@ -18,7 +24,14 @@ spec:
           volumeMounts:
             - name: data-pvc
               mountPath: "/data"
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
+        - name: scripts
+          configMap:
+            name: k8up-sqlite-export
         - name: data-pvc
           persistentVolumeClaim:
             claimName: freshrss-data

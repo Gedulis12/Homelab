@@ -6,11 +6,19 @@ metadata:
   labels:
     name: linkding
 spec:
-  backupCommand: sh -c 'sqlite3 /data/db.sqlite3 ".timeout 30000" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null; cp /data/db.sqlite3 /tmp/backup.sqlite && sqlite3 /tmp/backup.sqlite ".dump"'
+  backupCommand: sh /scripts/export.sh /data/db.sqlite3
   pod:
     spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: linkding}
+              topologyKey: kubernetes.io/hostname
       securityContext:
-        runAsUser: 0
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
       containers:
         - name: linkding-sqlite-dump
           image: alpine/sqlite:3.54.1
@@ -20,7 +28,13 @@ spec:
           volumeMounts:
             - name: linkding-data
               mountPath: "/data"
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
+        - name: scripts
+          configMap:
+            name: k8up-sqlite-export
         - name: linkding-data
           persistentVolumeClaim:
             claimName: linkding-data
@@ -33,11 +47,19 @@ metadata:
   labels:
     name: linkding
 spec:
-  backupCommand: sh -c 'sqlite3 /data/tasks.sqlite3 ".timeout 30000" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null; cp /data/tasks.sqlite3 /tmp/backup.sqlite && sqlite3 /tmp/backup.sqlite ".dump"'
+  backupCommand: sh /scripts/export.sh /data/tasks.sqlite3
   pod:
     spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: linkding}
+              topologyKey: kubernetes.io/hostname
       securityContext:
-        runAsUser: 0
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
       containers:
         - name: linkding-tasks-sqlite-dump
           image: alpine/sqlite:3.54.1
@@ -47,7 +69,13 @@ spec:
           volumeMounts:
             - name: linkding-data
               mountPath: "/data"
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
+        - name: scripts
+          configMap:
+            name: k8up-sqlite-export
         - name: linkding-data
           persistentVolumeClaim:
             claimName: linkding-data

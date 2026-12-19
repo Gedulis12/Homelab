@@ -4,9 +4,19 @@ kind: PreBackupPod
 metadata:
   name: radarr-db-dump
 spec:
-  backupCommand: sh -c 'sqlite3 /config/radarr.db ".timeout 30000" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null; cp /config/radarr.db /tmp/backup.sqlite && sqlite3 /tmp/backup.sqlite ".dump"'
+  backupCommand: sh /scripts/export.sh /config/radarr.db
   pod:
     spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: radarr}
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
       containers:
         - name: radarr-sqlite-dump
           image: alpine/sqlite:3.54.1
@@ -16,7 +26,13 @@ spec:
           volumeMounts:
             - name: config-pvc
               mountPath: "/config"
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
+        - name: scripts
+          configMap:
+            name: k8up-sqlite-export
         - name: config-pvc
           persistentVolumeClaim:
             claimName: radarr-config
