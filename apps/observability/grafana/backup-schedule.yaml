@@ -17,6 +17,10 @@ spec:
         name: backup-secret
         key: b2-account-key
   backup:
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 472
+      runAsGroup: 472
     labelSelectors:
       - matchLabels:
           name: grafana
