@@ -7,10 +7,11 @@ metadata:
     app: maistokainos
 spec:
   replicas: 1
+  minReadySeconds: 5
   strategy:
     rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
+      maxSurge: 1
+      maxUnavailable: 0
     type: RollingUpdate
   selector:
     matchLabels:
@@ -31,7 +32,7 @@ spec:
         kubernetes.io/hostname: n200
       containers:
         - name: maistokainos
-          image: gedulis12/maistokainos.lt:0.0.16
+          image: gedulis12/maistokainos.lt:0.0.17
           imagePullPolicy: Always
           readinessProbe:
             tcpSocket:
