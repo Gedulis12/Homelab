@@ -11,4 +11,4 @@ resources:
   - httproute.yaml
   - pvc.yaml
   - backup-schedule.yaml
-  - pre-backup-pod.yaml
+  - sqlite-backup
