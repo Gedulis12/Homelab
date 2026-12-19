@@ -28,16 +28,34 @@ spec:
         profiles.grafana.com/goroutine.port: "8081"
         profiles.grafana.com/memory.port: "8081"
     spec:
+      terminationGracePeriodSeconds: 30
       nodeSelector:
         kubernetes.io/hostname: n200
       containers:
         - name: maistokainos
-          image: gedulis12/maistokainos.lt:0.0.17
+          image: gedulis12/maistokainos.lt:0.0.18
           imagePullPolicy: Always
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
           readinessProbe:
-            tcpSocket:
-              port: 8080
+            httpGet:
+              path: /readyz
+              port: http
             periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
           envFrom:
             - configMapRef:
                 name: maistokainos-cm
@@ -64,6 +82,8 @@ spec:
                   key: dbname
           ports:
             - name: http
+              containerPort: 8080
+            - name: metrics
               containerPort: 8081
           volumeMounts:
             - name: maistokainos-pvc
