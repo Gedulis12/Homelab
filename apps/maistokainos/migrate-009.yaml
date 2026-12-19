@@ -1,0 +1,78 @@
+# Opt in on provisioning or schema changes by listing this file in kustomization.yaml.
+# Use a new Job name for each schema version. Retain the completed Job until replaced.
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: maistokainos-migrate-009
+  namespace: maistokainos
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: maistokainos-migrate
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: dockerhub-creds
+      containers:
+        - name: migrate
+          image: gedulis12/maistokainos.lt:0.0.18
+          command: ["/app/migrate", "up"]
+          env:
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: maistokainos-database-app
+                  key: host
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: maistokainos-database-app
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: maistokainos-database-app
+                  key: password
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: maistokainos-database-app
+                  key: dbname
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: migration-database-access
+  namespace: maistokainos
+specs:
+  - endpointSelector:
+      matchLabels:
+        app: maistokainos-migrate
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              app.kubernetes.io/name: postgresql
+              app.kubernetes.io/instance: maistokainos-database
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: TCP
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/instance: maistokainos-database
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              app: maistokainos-migrate
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: TCP
