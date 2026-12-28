@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: freshrss
-          image: lscr.io/linuxserver/freshrss:1.31.0-ls336
+          image: lscr.io/linuxserver/freshrss:1.31.1-ls338
           ports:
             - containerPort: 80
           env:
