@@ -1,4 +1,6 @@
 ---
+image:
+  registry: codefloe.com
 domain: g2net.xyz
 watchedResources:
   - "Ingress"
